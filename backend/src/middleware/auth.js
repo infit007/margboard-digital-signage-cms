@@ -19,25 +19,45 @@ function safeEqualHex(a, b) {
 export async function verifyUserToken(token) {
   if (!token || typeof token !== 'string') return null;
 
-  // 1) Try Supabase Auth JWT (used by frontend admin/manager portal)
+  // 1) Try Supabase Auth JWT (used by web-cms admin/manager portal)
   try {
     const { data, error } = await supabase.auth.getUser(token);
     if (!error && data?.user) {
-      const { data: roleRows, error: roleErr } = await supabase
+      let roleRows = null;
+      let roleErr = null;
+
+      // Primary query: Phase 6 multi-tenant user_roles with org_id
+      const res = await supabase
         .from('user_roles')
-        .select('role')
+        .select('role, org_id')
         .eq('user_id', data.user.id);
+      roleRows = res.data;
+      roleErr = res.error;
+
+      // Backward-compatible fallback if org_id migration hasn't been applied yet
+      if (roleErr && roleErr.code === '42703') {
+        const legacy = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', data.user.id);
+        roleRows = legacy.data;
+        roleErr = legacy.error;
+      }
 
       if (roleErr) {
         console.warn('[auth] failed to load user_roles:', roleErr.message);
       }
 
-      const roles = Array.isArray(roleRows) ? roleRows.map((r) => String(r.role)) : [];
+      const rows = Array.isArray(roleRows) ? roleRows : [];
+      const roles = rows.map((r) => String(r.role));
+      const orgId = rows.find((r) => r.org_id)?.org_id || null;
+
       return {
         id: data.user.id,
         email: data.user.email,
         roles,
         role: roles.includes('admin') ? 'admin' : roles[0] || null,
+        orgId,
         source: 'supabase',
       };
     }
@@ -55,6 +75,7 @@ export async function verifyUserToken(token) {
         email: payload?.email || null,
         roles: role ? [role] : [],
         role,
+        orgId: payload?.org_id || payload?.orgId || null,
         source: 'jwt',
       };
     } catch {
@@ -75,31 +96,52 @@ export async function verifyDeviceToken(rawToken) {
   const staticTokens = getStaticDeviceTokens();
   for (const st of staticTokens) {
     if (safeEqualHex(candidateHash, hashDeviceToken(st))) {
-      return { id: 'env-device', device_name: 'env-paired-tv', bus_id: null, source: 'env' };
+      return {
+        id: 'env-device',
+        device_name: 'env-paired-tv',
+        bus_id: null,
+        org_id: process.env.DEFAULT_ORG_ID || null,
+        orgId: process.env.DEFAULT_ORG_ID || null,
+        source: 'env',
+      };
     }
   }
 
-  // 2) Check DB-hashed pairing tokens stored in public.devices
+  // 2) Check DB-hashed pairing tokens stored in public.devices (reject revoked devices immediately)
   try {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('devices')
-      .select('id, device_name, bus_id, status')
+      .select('id, device_name, bus_id, status, org_id, revoked_at')
       .eq('device_token_hash', candidateHash)
       .maybeSingle();
 
+    if (error && error.code === '42703') {
+      // Fallback before Phase 6 migration adds org_id / revoked_at
+      const legacy = await supabase
+        .from('devices')
+        .select('id, device_name, bus_id, status')
+        .eq('device_token_hash', candidateHash)
+        .maybeSingle();
+      data = legacy.data;
+      error = legacy.error;
+    }
+
     if (error) {
-      // Gracefully handle migration not yet applied
-      if (error.code === '42703') {
-        console.warn('[auth] devices.device_token_hash column missing — run Phase 2 migration');
-        return null;
-      }
       console.warn('[auth] device token lookup failed:', error.message);
       return null;
     }
 
-    if (data) {
-      return { ...data, source: 'db' };
+    if (!data) return null;
+    if (data.revoked_at) {
+      console.warn('[auth] rejected revoked device token:', data.id);
+      return null;
     }
+
+    return {
+      ...data,
+      orgId: data.org_id || null,
+      source: 'db',
+    };
   } catch (e) {
     console.warn('[auth] device token verification error:', e?.message || e);
   }
@@ -126,6 +168,17 @@ export async function authenticate(req, res, next) {
   const user = await verifyUserToken(token);
   if (!user) return res.status(401).json({ error: 'Invalid or expired token' });
   req.user = user;
+  req.orgId = user.orgId || null;
+  return next();
+}
+
+export function requireOrg(req, res, next) {
+  if (!req.orgId) {
+    return res.status(403).json({
+      error: 'org_required',
+      message: 'Workspace not found. Please create your organization workspace first.',
+    });
+  }
   return next();
 }
 
@@ -143,8 +196,9 @@ export async function authenticateDevice(req, res, next) {
   const token = extractDeviceToken(req);
   if (!token) return res.status(401).json({ error: 'Missing x-device-token' });
   const device = await verifyDeviceToken(token);
-  if (!device) return res.status(401).json({ error: 'Invalid device pairing token' });
+  if (!device) return res.status(401).json({ error: 'Invalid or revoked device pairing token' });
   req.device = device;
+  req.orgId = device.orgId || null;
   return next();
 }
 
@@ -155,9 +209,10 @@ export function authenticateDeviceOrRole(...roles) {
       const device = await verifyDeviceToken(devToken);
       if (device) {
         req.device = device;
+        req.orgId = device.orgId || null;
         return next();
       }
-      return res.status(401).json({ error: 'Invalid device pairing token' });
+      return res.status(401).json({ error: 'Invalid or revoked device pairing token' });
     }
 
     const bearer = extractBearerToken(req);
@@ -171,6 +226,7 @@ export function authenticateDeviceOrRole(...roles) {
       return res.status(403).json({ error: 'Forbidden' });
     }
     req.user = user;
+    req.orgId = user.orgId || null;
     return next();
   };
 }

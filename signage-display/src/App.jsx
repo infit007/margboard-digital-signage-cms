@@ -31,8 +31,9 @@ const App = () => {
     const timer = setTimeout(() => {
       const hasBus = localStorage.getItem('tv_bus_number');
       const hasDepot = localStorage.getItem('tv_depot');
+      const hasRevokedNotice = !!localStorage.getItem('tv_revoked_notice');
 
-      if (!hasBus && !hasDepot) {
+      if ((!hasBus && !hasDepot) || hasRevokedNotice) {
         setStep('bus-selector');
       } else {
         setBusNumber(hasBus || '');

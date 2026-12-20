@@ -84,7 +84,7 @@ const Dashboard = () => {
             count: "exact",
           })
           .order("last_location_update", { ascending: false, nullsFirst: false }),
-        supabase.from("media_library").select("id", { count: "exact" }),
+        supabase.from("media_library").select("url"),
         supabase.from("schedules").select("id", { count: "exact" }).eq("is_active", true),
       ]);
 
@@ -94,11 +94,16 @@ const Dashboard = () => {
       const allBuses = (busesResult.data as unknown as FleetSnapshotRow[]) || [];
       const activeOnly = allBuses.filter((b) => b.status === "active");
       const activeSchedules = schedulesResult.error ? 0 : schedulesResult.count || 0;
+      const uniqueMediaUrls = new Set(
+        ((mediaResult.data as Array<{ url?: string | null }>) || [])
+          .map((row) => (typeof row.url === "string" ? row.url.trim() : ""))
+          .filter(Boolean)
+      );
 
       setStats({
         totalBuses: busesResult.count || 0,
         activeBuses: activeOnly.length,
-        mediaItems: mediaResult.count || 0,
+        mediaItems: uniqueMediaUrls.size,
         activeSchedules,
       });
       setSnapshot(activeOnly.slice(0, 5));

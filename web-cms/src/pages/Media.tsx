@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { BACKEND_URL } from "@/config/api";
 import { formatIST } from "@/lib/time";
+import { useOrg } from "@/hooks/use-org";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +50,7 @@ function isImageUrl(url: string): boolean {
 }
 
 const Media = () => {
+  const { org, usage, refetch: refetchOrg } = useOrg();
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [buses, setBuses] = useState<BusOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,6 +139,11 @@ const Media = () => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const maxFileMb = org?.max_file_size_mb ?? 20;
+  const maxFileBytes = maxFileMb * 1024 * 1024;
+  const maxMediaItems = org?.max_media_items ?? 5;
+  const currentMediaCount = usage?.media_items ?? mediaItems.length;
+
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedFile && !videoLink.trim()) {
@@ -143,15 +151,33 @@ const Media = () => {
       return;
     }
 
+    if (maxMediaItems !== null && currentMediaCount >= maxMediaItems) {
+      toast.error(`Media limit reached (${maxMediaItems} assets on your plan). Delete an asset or upgrade your plan.`);
+      return;
+    }
+
+    if (selectedFile && selectedFile.size > maxFileBytes) {
+      toast.error(`File exceeds the ${maxFileMb} MB limit (${formatFileSize(selectedFile.size)} selected).`);
+      return;
+    }
+
     setUploading(true);
     try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        toast.error("Session expired. Please sign in again.");
+        return;
+      }
+
       let mediaUrl = videoLink.trim();
       let mediaType: "file" | "link" = "link";
       let fileSize = 0;
 
       if (selectedFile) {
         const ext = selectedFile.name.split(".").pop() || "bin";
-        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+        const fileName = `${org?.id || "default"}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
         const { error: uploadError } = await supabase.storage
           .from("media-files")
           .upload(fileName, selectedFile);
@@ -163,21 +189,35 @@ const Media = () => {
       }
 
       const finalName = mediaName.trim() || (selectedFile ? selectedFile.name : "Media Link");
-      const { error: insertError } = await supabase.from("media_library").insert([
-        {
+      const res = await fetch(`${BACKEND_URL}/api/media`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
           name: finalName,
           type: mediaType,
           url: mediaUrl,
           bus_id: selectedBus === "none" ? null : selectedBus,
-          file_size: fileSize,
-        },
-      ]);
-      if (insertError) throw insertError;
+          size_bytes: fileSize,
+        }),
+      });
+
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 413 || res.status === 403 || res.status === 429) {
+          toast.error(body?.message || body?.error || `Request blocked (${res.status})`);
+          return;
+        }
+        throw new Error(body?.message || body?.error || `HTTP ${res.status}`);
+      }
 
       toast.success("Added to media library");
       setUploadOpen(false);
       resetForm();
       fetchMediaItems();
+      refetchOrg();
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : "Failed to upload media");
     } finally {
@@ -187,16 +227,27 @@ const Media = () => {
 
   const deleteMedia = async (item: MediaItem) => {
     try {
-      if (item.type === "file") {
-        const cleanPath = item.url.split("?")[0].split("/").pop();
-        if (cleanPath) {
-          await supabase.storage.from("media-files").remove([cleanPath]);
-        }
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        toast.error("Session expired. Please sign in again.");
+        return;
       }
-      const { error } = await supabase.from("media_library").delete().eq("id", item.id);
-      if (error) throw error;
-      toast.success("Media removed");
+
+      const res = await fetch(`${BACKEND_URL}/api/media/${item.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.message || body?.error || `HTTP ${res.status}`);
+      }
+
+      toast.success("Media removed and quota freed");
       fetchMediaItems();
+      refetchOrg();
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : "Failed to delete media");
     }
@@ -266,7 +317,7 @@ const Media = () => {
                       }}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Recommended: 16:9 MP4 (H.264) or WEBP, PNG, or JPG.
+                      Max {maxFileMb} MB per file · {currentMediaCount} / {maxMediaItems === null ? "Unlimited" : maxMediaItems} assets used.
                     </p>
                   </div>
                   <div className="space-y-1.5">

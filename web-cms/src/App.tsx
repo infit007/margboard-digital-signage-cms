@@ -12,6 +12,9 @@ import Media from "./pages/Media";
 import News from "./pages/News";
 import Schedules from "./pages/Schedules";
 import GpsSimulator from "./pages/GpsSimulator";
+import Onboarding from "./pages/Onboarding";
+import Plans from "./pages/Plans";
+import AuditLogs from "./pages/AuditLogs";
 import NotFound from "./pages/NotFound";
 import ManagerDashboard from "./pages/manager/ManagerDashboard";
 import ManagerFleetManagement from "./pages/manager/ManagerFleetManagement";
@@ -29,12 +32,15 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/fleet" element={<FleetManagement />} />
             <Route path="/media" element={<Media />} />
             <Route path="/news" element={<News />} />
             <Route path="/schedules" element={<Schedules />} />
             <Route path="/simulator" element={<GpsSimulator />} />
+            <Route path="/plans" element={<Plans />} />
+            <Route path="/audit-logs" element={<AuditLogs />} />
             {/* Manager Console Routes */}
             <Route path="/manager/dashboard" element={<ManagerDashboard />} />
             <Route path="/manager/fleet" element={<ManagerFleetManagement />} />

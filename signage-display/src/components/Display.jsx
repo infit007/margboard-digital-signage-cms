@@ -618,8 +618,35 @@ const Display = ({ busNumber, depot, theme }) => {
       setIsSocketConnected(true);
       const bus = selectedBusRef.current;
       const dep = selectedDepotRef.current;
-      if (bus || dep) {
-        socket.emit("tv:register", { busNumber: bus, depot: dep });
+      const orgId = busDataRef.current?.org_id || localStorage.getItem("tv_org_id") || "";
+      const busId = busDataRef.current?.id || localStorage.getItem("tv_bus_id") || "";
+      if (bus || dep || busId) {
+        socket.emit("tv:register", { busNumber: bus, busId, orgId, depot: dep });
+      }
+    };
+
+    const handleRevoked = (reason) => {
+      console.warn("[MargBoard] Display token revoked:", reason);
+      try {
+        localStorage.removeItem("tv_device_token");
+        localStorage.removeItem("tv_token");
+        localStorage.removeItem("tv_org_id");
+        localStorage.removeItem("tv_bus_id");
+        localStorage.setItem(
+          "tv_revoked_notice",
+          reason || "This display was revoked by an administrator. Enter a new pairing token to reconnect."
+        );
+      } catch {
+        // ignore storage errors
+      }
+      setIsSocketConnected(false);
+      window.location.reload();
+    };
+
+    const onDeviceRevoked = (payload) => handleRevoked(payload?.reason);
+    const onConnectError = (err) => {
+      if (err?.data?.code === "DEVICE_REVOKED" || err?.message === "device_token_revoked") {
+        handleRevoked("This display pairing token was revoked. Enter a new token to reconnect.");
       }
     };
 
@@ -630,6 +657,8 @@ const Display = ({ busNumber, depot, theme }) => {
 
     socket.on("connect", registerRooms);
     socket.on("disconnect", onDisconnect);
+    socket.on("device:revoked", onDeviceRevoked);
+    socket.on("connect_error", onConnectError);
 
     // Attach TTS announcements on the SAME shared socket
     const detachTts = attachLandmarkAnnouncements(socket, () => selectedBusRef.current);
@@ -771,11 +800,20 @@ const Display = ({ busNumber, depot, theme }) => {
       }
       const pos = lastLivePositionRef.current || effectiveLocRef.current;
       if (pos && Number.isFinite(pos.lat) && Number.isFinite(pos.lng)) {
-        socket.emit("gps:update", { deviceId: myBus, lat: pos.lat, lng: pos.lng });
+        socket.emit("gps:update", {
+          deviceId: myBus,
+          busId: busDataRef.current?.id || null,
+          lat: pos.lat,
+          lng: pos.lng,
+        });
       }
       tvDisplayAPI
         .sendHeartbeat(myBus)
-        .then(() => markSynced())
+        .then((hb) => {
+          if (hb?.orgId) localStorage.setItem("tv_org_id", hb.orgId);
+          if (hb?.busId) localStorage.setItem("tv_bus_id", hb.busId);
+          markSynced();
+        })
         .catch(() => {});
     }, 10000);
 
@@ -792,6 +830,8 @@ const Display = ({ busNumber, depot, theme }) => {
       detachTts();
       socket.off("connect", registerRooms);
       socket.off("disconnect", onDisconnect);
+      socket.off("device:revoked", onDeviceRevoked);
+      socket.off("connect_error", onConnectError);
       socket.off("announce:landmark", onLandmark);
       socket.off("media:update", onMediaUpdate);
       socket.off("media:refresh", onMediaUpdate);
