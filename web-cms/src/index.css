@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* MargBoard Operations Console Design Tokens (Light & Dark)
+ * Light: canvas #F6F7F9, card #FFFFFF, ink #0F172A, muted #64748B
+ * Dark:  canvas #090C12, card #121620, ink #EEF1F6, muted #8B95A7
+ */
+
+@layer base {
+  :root,
+  [data-theme="light"] {
+    --background: 220 18% 97%;
+    --foreground: 222 47% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 222 47% 11%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 14% 93%;
+    --secondary-foreground: 222 47% 11%;
+
+    --muted: 220 16% 94%;
+    --muted-foreground: 215 16% 47%;
+
+    --accent: 220 16% 92%;
+    --accent-foreground: 222 47% 11%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 215 20% 89%;
+    --input: 215 20% 87%;
+    --ring: 215 20% 55%;
+
+    --radius: 0.625rem;
+
+    --success: 142 72% 29%;
+    --warning: 32 95% 44%;
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 215 16% 47%;
+    --sidebar-primary: 222 47% 11%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 14% 94%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 215 20% 90%;
+    --sidebar-ring: 215 20% 55%;
+
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.03);
+    --card-border: rgba(15, 23, 42, 0.08);
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    --background: 220 33% 5%;
+    --foreground: 218 27% 95%;
+
+    --card: 223 28% 10%;
+    --card-foreground: 218 27% 95%;
+
+    --popover: 223 28% 10%;
+    --popover-foreground: 218 27% 95%;
+
+    --primary: 218 27% 95%;
+    --primary-foreground: 220 33% 5%;
+
+    --secondary: 222 22% 15%;
+    --secondary-foreground: 218 27% 95%;
+
+    --muted: 222 22% 14%;
+    --muted-foreground: 218 14% 60%;
+
+    --accent: 222 22% 17%;
+    --accent-foreground: 218 27% 95%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 218 27% 95%;
+
+    --border: 220 18% 18%;
+    --input: 220 18% 20%;
+    --ring: 218 14% 60%;
+
+    --radius: 0.625rem;
+
+    --success: 142 71% 45%;
+    --warning: 38 92% 50%;
+
+    --sidebar-background: 223 28% 10%;
+    --sidebar-foreground: 218 14% 60%;
+    --sidebar-primary: 218 27% 95%;
+    --sidebar-primary-foreground: 220 33% 5%;
+    --sidebar-accent: 222 22% 16%;
+    --sidebar-accent-foreground: 218 27% 95%;
+    --sidebar-border: 220 18% 18%;
+    --sidebar-ring: 218 14% 60%;
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22), 0 8px 24px rgba(0, 0, 0, 0.26);
+    --card-border: rgba(255, 255, 255, 0.08);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer components {
+  .surface-card {
+    background-color: hsl(var(--card));
+    color: hsl(var(--card-foreground));
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease,
+      color 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
