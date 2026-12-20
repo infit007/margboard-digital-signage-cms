@@ -3,6 +3,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { BACKEND_URL } from "@/config/api";
 import { formatISTClock } from "@/lib/time";
+import { useOrg } from "@/hooks/use-org";
+import CmsAssistant from "@/components/CmsAssistant";
+import CmsTour from "@/components/CmsTour";
 import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -22,7 +25,11 @@ const MENU_ITEMS = [
 const ManagerLayout = ({ children }: ManagerLayoutProps) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { org, usage } = useOrg();
   const [user, setUser] = useState<User | null>(null);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
+  const [highlightPath, setHighlightPath] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [loading, setLoading] = useState(true);
   const [clock, setClock] = useState(() => formatISTClock(new Date()));
@@ -218,6 +225,22 @@ const ManagerLayout = ({ children }: ManagerLayoutProps) => {
 
         <main className="mx-auto max-w-[1440px] p-4 sm:p-5 lg:p-6">{children}</main>
       </div>
+
+      <CmsAssistant org={org} usage={usage} onReplayTour={() => { setTourStep(0); setTourOpen(true); }} />
+      <CmsTour
+        open={tourOpen}
+        stepIndex={tourStep}
+        org={org}
+        onStepChange={setTourStep}
+        onClose={(markDone) => {
+          setTourOpen(false);
+          setHighlightPath(null);
+          if (markDone && user?.id) {
+            try { window.localStorage.setItem(`margboard_tour_done_${user.id}`, "1"); } catch { /* ignore */ }
+          }
+        }}
+        onHighlightPath={setHighlightPath}
+      />
     </div>
   );
 };

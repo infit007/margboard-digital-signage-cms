@@ -465,9 +465,9 @@ const FleetManagement = () => {
           bus_id: pairBus.id,
         }),
       });
-      const body = (await res.json()) as { deviceToken?: string; error?: string };
+      const body = (await res.json().catch(() => ({}))) as { deviceToken?: string; error?: string; message?: string };
       if (!res.ok || !body.deviceToken) {
-        throw new Error(body.error || `Pairing failed (${res.status})`);
+        throw new Error(body.message || body.error || `Pairing failed (${res.status})`);
       }
       setIssuedToken(body.deviceToken);
       toast.success(`Pairing token issued for ${pairBus.bus_number}`);
@@ -476,6 +476,27 @@ const FleetManagement = () => {
       toast.error(error instanceof Error ? error.message : "Failed to pair device");
     } finally {
       setPairing(false);
+    }
+  };
+
+  const handleRevokeDevice = async (deviceId: string) => {
+    try {
+      const { data: sessionRes } = await supabase.auth.getSession();
+      const accessToken = sessionRes.session?.access_token;
+      if (!accessToken) throw new Error("Session expired. Please sign in again.");
+
+      const res = await fetch(`${BACKEND_URL}/api/devices/${deviceId}/revoke`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+      if (!res.ok) {
+        throw new Error(body.message || body.error || `Revoke failed (${res.status})`);
+      }
+      toast.success("Display revoked and disconnected");
+      fetchDevices();
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Failed to revoke display");
     }
   };
 
@@ -860,11 +881,27 @@ const FleetManagement = () => {
                     className="rounded-lg bg-background font-mono text-sm"
                   />
                 </div>
-                <DialogFooter>
+                <div className="flex items-center justify-between gap-2 pt-2">
+                  {pairBus && devices.find((d) => d.bus_id === pairBus.id) ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="rounded-[10px] text-xs text-status-alert hover:border-status-alert/40 hover:bg-status-alert/10"
+                      onClick={() => {
+                        const dev = devices.find((d) => d.bus_id === pairBus.id);
+                        if (dev) handleRevokeDevice(dev.id);
+                      }}
+                    >
+                      Revoke existing display
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
                   <Button type="submit" className="rounded-[10px]" disabled={pairing}>
                     {pairing ? "Generating..." : "Generate pairing token"}
                   </Button>
-                </DialogFooter>
+                </div>
               </form>
             ) : (
               <div className="space-y-4">
