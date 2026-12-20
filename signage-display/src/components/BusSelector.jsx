@@ -7,11 +7,15 @@ const BusSelector = ({ onDone, theme }) => {
   );
   const [depot, setDepot] = useState(localStorage.getItem("tv_depot") || "");
   const [deviceToken, setDeviceToken] = useState(getToken() || "");
+  const [revokedNotice] = useState(
+    () => localStorage.getItem("tv_revoked_notice") || ""
+  );
   const canContinue = !!(busNumber.trim() || depot.trim());
 
   const save = (e) => {
     if (e) e.preventDefault();
     if (!canContinue) return;
+    localStorage.removeItem("tv_revoked_notice");
     if (busNumber.trim()) {
       localStorage.setItem("tv_bus_number", busNumber.trim());
     }
@@ -35,6 +39,12 @@ const BusSelector = ({ onDone, theme }) => {
         <p className="mb-setup-hint">
           Assign this screen to a bus route and enter the device pairing token issued from the Admin CMS.
         </p>
+
+        {revokedNotice && (
+          <p className="mb-setup-hint" style={{ color: "var(--mb-amber)", marginTop: "8px" }}>
+            {revokedNotice}
+          </p>
+        )}
 
         <div className="mb-setup-grid">
           <div className="mb-field">
