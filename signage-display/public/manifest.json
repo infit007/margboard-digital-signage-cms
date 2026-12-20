@@ -1,0 +1,17 @@
+{
+  "name": "MargBoard — Transit Display",
+  "short_name": "MargBoard",
+  "description": "MargBoard on-bus and terminal passenger information display",
+  "start_url": "/",
+  "display": "fullscreen",
+  "background_color": "#0B0F14",
+  "theme_color": "#0B0F14",
+  "orientation": "landscape",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    }
+  ]
+}

@@ -1,0 +1,1013 @@
+/* ============================================================================
+   MargBoard: Modern Warm Transit Cockpit UI
+   Inspired by Apple CarPlay, Rivian Automotive UI, Transit App, and Paris PANAM.
+   Auto Day (06:00-18:00) and Night (18:00-06:00) tinted surfaces.
+   Concentric rounded bento geometry, zero side accent bars, zero micro eyebrows.
+   ============================================================================ */
+
+:root,
+[data-theme="night"] {
+  --mb-bg: #080A0F;
+  --mb-surface: #11151E;
+  --mb-surface-soft: rgba(255, 255, 255, 0.055);
+  --mb-surface-pill: rgba(255, 255, 255, 0.08);
+  --mb-overlay-bg: rgba(17, 21, 30, 0.86);
+  --mb-border: rgba(255, 255, 255, 0.08);
+  --mb-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --mb-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --mb-spine-track: rgba(238, 241, 246, 0.16);
+  --mb-spine-passed: rgba(238, 241, 246, 0.32);
+  --mb-ink: #EEF1F6;
+  --mb-muted: #8C96A8;
+  --mb-plate-bg: #EEF1F6;
+  --mb-plate-ink: #080A0F;
+  --mb-cinema-bg: #0C0F16;
+  --mb-cinema-ink: #EEF1F6;
+  --mb-cinema-muted: #8C96A8;
+  --mb-placeholder: #5D677A;
+  --mb-accent: #F59E0B;
+  --mb-accent-soft: rgba(245, 158, 11, 0.14);
+  --mb-terminal: #22C55E;
+  --mb-terminal-soft: rgba(34, 197, 94, 0.14);
+  --mb-alert: #EF4444;
+  --mb-warn-bg: rgba(245, 158, 11, 0.14);
+  --mb-warn-ink: #FBBF24;
+  --mb-ticker-pill-bg: rgba(255, 255, 255, 0.09);
+  --mb-ticker-pill-ink: #EEF1F6;
+}
+
+[data-theme="day"] {
+  --mb-bg: #ECEFF4;
+  --mb-surface: #FFFFFF;
+  --mb-surface-soft: rgba(15, 23, 42, 0.045);
+  --mb-surface-pill: rgba(15, 23, 42, 0.06);
+  --mb-overlay-bg: rgba(255, 255, 255, 0.9);
+  --mb-border: rgba(15, 23, 42, 0.06);
+  --mb-shadow: 0 2px 8px rgba(15, 23, 42, 0.05), 0 12px 28px rgba(15, 23, 42, 0.04);
+  --mb-shadow-soft: 0 2px 6px rgba(15, 23, 42, 0.04), 0 8px 20px rgba(15, 23, 42, 0.035);
+  --mb-spine-track: rgba(15, 23, 42, 0.14);
+  --mb-spine-passed: rgba(15, 23, 42, 0.28);
+  --mb-ink: #0F172A;
+  --mb-muted: #5B667A;
+  --mb-plate-bg: #0F172A;
+  --mb-plate-ink: #FFFFFF;
+  --mb-cinema-bg: #0D1119;
+  --mb-cinema-ink: #EEF1F6;
+  --mb-cinema-muted: #9AA5B8;
+  --mb-placeholder: #8390A3;
+  --mb-accent: #D97706;
+  --mb-accent-soft: rgba(217, 119, 6, 0.12);
+  --mb-terminal: #15803D;
+  --mb-terminal-soft: rgba(21, 128, 61, 0.12);
+  --mb-alert: #DC2626;
+  --mb-warn-bg: rgba(217, 119, 6, 0.12);
+  --mb-warn-ink: #B45309;
+  --mb-ticker-pill-bg: rgba(15, 23, 42, 0.07);
+  --mb-ticker-pill-ink: #0F172A;
+}
+
+:root {
+  --mb-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mb-font-display: 'Barlow Condensed', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --mb-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --mb-font-hi: 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
+
+  /* Bento geometry & concentric radii */
+  --mb-pad: clamp(12px, 1.5vh, 16px);
+  --mb-gap: clamp(10px, 1.2vh, 14px);
+  --mb-radius-lg: 20px;
+  --mb-radius-md: 18px;
+  --mb-radius-ticker: 14px;
+  --mb-radius-pill: 10px;
+  --mb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mb-theme-transition:
+    background-color 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--mb-bg);
+  color: var(--mb-ink);
+  font-family: var(--mb-font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   Main Cockpit Shell (100% × 100dvh, airy rounded bento grid)
+   ============================================================================ */
+.mb-tv-shell {
+  width: 100%;
+  max-width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--mb-pad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) clamp(48px, 6.2vh, 56px);
+  gap: var(--mb-gap);
+  background: var(--mb-bg);
+  color: var(--mb-ink);
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+  transition: var(--mb-theme-transition);
+}
+
+/* ============================================================================
+   Top Floating Bar (clean rounded surface, no [● LIVE] box, no day/night clutter)
+   ============================================================================ */
+.mb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 1.4vw, 24px);
+  min-height: clamp(56px, 7.6vh, 72px);
+  padding: clamp(8px, 1vh, 12px) clamp(14px, 1.5vw, 22px);
+  background: var(--mb-surface);
+  border: 1px solid var(--mb-border);
+  border-radius: var(--mb-radius-md);
+  box-shadow: var(--mb-shadow-soft);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-header-left {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.3vw, 20px);
+  min-width: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+}
+
+.mb-route-plate {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--mb-font-mono);
+  font-size: clamp(15px, 2.1vh, 22px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--mb-plate-ink);
+  background: var(--mb-plate-bg);
+  padding: clamp(8px, 1.05vh, 11px) clamp(12px, 1.15vw, 16px);
+  border-radius: var(--mb-radius-pill);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-route-title {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 0.8vw, 12px);
+  min-width: 0;
+  font-family: var(--mb-font-sans);
+  font-size: clamp(19px, 2.8vh, 30px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--mb-ink);
+  overflow: hidden;
+  white-space: nowrap;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-route-endpoint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.mb-route-arrow {
+  color: var(--mb-muted);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: color 0.6s var(--mb-ease);
+}
+
+.mb-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--mb-radius-pill);
+  background: var(--mb-warn-bg);
+  color: var(--mb-warn-ink);
+  font-family: var(--mb-font-sans);
+  font-size: clamp(12px, 1.45vh, 14px);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-header-right {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.3vw, 18px);
+  flex: 0 0 auto;
+}
+
+.mb-clock-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mb-clock {
+  font-family: var(--mb-font-mono);
+  font-size: clamp(22px, 3.1vh, 34px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--mb-ink);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.6s var(--mb-ease);
+}
+
+.mb-clock-tz {
+  font-family: var(--mb-font-sans);
+  font-size: clamp(11px, 1.35vh, 13px);
+  font-weight: 600;
+  color: var(--mb-muted);
+  letter-spacing: 0.02em;
+  transition: color 0.6s var(--mb-ease);
+}
+
+/* ============================================================================
+   Main Bento Stage (~66% Cinema Stage / ~34% Right Column)
+   ============================================================================ */
+.mb-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 66fr) minmax(0, 34fr);
+  gap: var(--mb-gap);
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Left: Rounded Cinema Frame (20px radius, full-bleed video) */
+.mb-cinema-stage {
+  position: relative;
+  background: var(--mb-cinema-bg);
+  border-radius: var(--mb-radius-lg);
+  border: 1px solid var(--mb-border);
+  box-shadow: var(--mb-shadow);
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-media-item {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: var(--mb-cinema-bg);
+  animation: mb-media-enter 450ms var(--mb-ease) both;
+  will-change: opacity, transform;
+}
+
+.mb-media-item.is-image {
+  object-fit: cover;
+}
+
+@keyframes mb-media-enter {
+  from {
+    opacity: 0;
+    transform: scale(1.012);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.mb-media-preloader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Branded Standby State (zero assigned media) */
+.mb-standby {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 36px;
+  background: var(--mb-cinema-bg);
+  text-align: center;
+}
+
+.mb-standby-brand {
+  font-family: var(--mb-font-sans);
+  font-size: clamp(32px, 4.8vh, 54px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--mb-cinema-ink);
+}
+
+.mb-standby-meta {
+  font-family: var(--mb-font-sans);
+  font-size: clamp(13px, 1.7vh, 17px);
+  font-weight: 500;
+  color: var(--mb-cinema-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   Right Column: Two Harmonious Bento Cards (Map 44% + Route Progress 56%)
+   ============================================================================ */
+.mb-rail {
+  display: grid;
+  grid-template-rows: minmax(0, 44fr) minmax(0, 56fr);
+  gap: var(--mb-gap);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mb-map-card {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--mb-radius-md);
+  border: 1px solid var(--mb-border);
+  box-shadow: var(--mb-shadow);
+  background: var(--mb-surface);
+  pointer-events: none;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-map-card .mapboxgl-canvas-container,
+.mb-map-card .mapboxgl-canvas {
+  border-radius: inherit;
+}
+
+.mb-map-card .mapboxgl-marker {
+  cursor: default !important;
+}
+
+.mb-map-card .mapboxgl-control-container {
+  display: none !important;
+}
+
+/* Route Progress Card (balanced spacing, zero dead vertical void) */
+.mb-stops-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: clamp(10px, 1.4vh, 16px) clamp(12px, 1.2vw, 18px);
+  border-radius: var(--mb-radius-md);
+  border: 1px solid var(--mb-border);
+  box-shadow: var(--mb-shadow);
+  background: var(--mb-surface);
+  overflow: hidden;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-stops-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mb-stop-row {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(34px, 2.8vw, 44px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(6px, 0.7vw, 12px);
+  padding: 0 clamp(10px, 1vw, 14px);
+  border-radius: 12px;
+  background: transparent;
+  transition: background-color 0.4s var(--mb-ease), color 0.6s var(--mb-ease);
+}
+
+.mb-stop-row.is-active {
+  background: var(--mb-surface-soft);
+  flex: 1.22 1 0;
+}
+
+.mb-stop-gutter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  z-index: 2;
+}
+
+/* Continuous vertical route spine with exact per-row half segments (never overshoots) */
+.mb-stop-gutter::before,
+.mb-stop-gutter::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--mb-spine-track);
+  z-index: 1;
+  transition: background-color 0.6s var(--mb-ease);
+}
+
+.mb-stop-gutter::before {
+  top: -1px;
+  bottom: 50%;
+}
+
+.mb-stop-gutter::after {
+  top: 50%;
+  bottom: -1px;
+}
+
+.mb-stop-row.is-first .mb-stop-gutter::before {
+  display: none;
+}
+
+.mb-stop-row.is-last .mb-stop-gutter::after {
+  display: none;
+}
+
+.mb-stop-row.is-origin .mb-stop-gutter::after,
+.mb-stop-row.is-active .mb-stop-gutter::before {
+  background: var(--mb-spine-passed);
+}
+
+/* Route Spine Nodes */
+.mb-stop-dot {
+  position: relative;
+  z-index: 2;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--mb-surface);
+  border: 2.5px solid var(--mb-muted);
+  transition: var(--mb-theme-transition);
+}
+
+.mb-stop-row.is-origin .mb-stop-dot {
+  width: 10px;
+  height: 10px;
+  background: var(--mb-muted);
+  border-color: var(--mb-muted);
+  opacity: 0.7;
+}
+
+.mb-stop-row.is-terminal .mb-stop-dot {
+  width: 12px;
+  height: 12px;
+  background: var(--mb-terminal);
+  border-color: var(--mb-terminal);
+}
+
+.mb-stop-row.is-active .mb-stop-dot {
+  width: 13px;
+  height: 13px;
+  background: var(--mb-accent);
+  border-color: var(--mb-accent);
+}
+
+.mb-stop-row.is-active.is-terminal .mb-stop-dot {
+  background: var(--mb-terminal);
+  border-color: var(--mb-terminal);
+}
+
+/* Single slow breathing halo strictly on the active next-stop dot (GPU-only) */
+.mb-stop-row.is-active .mb-stop-dot::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: var(--mb-accent);
+  opacity: 0;
+  animation: mb-active-halo 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.mb-stop-row.is-active.is-terminal .mb-stop-dot::after {
+  background: var(--mb-terminal);
+}
+
+@keyframes mb-active-halo {
+  0%, 100% {
+    transform: scale(0.75);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+/* Stop Copy (zero micro eyebrows, clean natural scale & weight hierarchy) */
+.mb-stop-main {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mb-stop-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mb-font-sans);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  transition: color 0.6s var(--mb-ease);
+}
+
+.mb-stop-row.is-origin .mb-stop-name {
+  font-size: clamp(15px, 2vh, 21px);
+  font-weight: 500;
+  color: var(--mb-muted);
+}
+
+.mb-stop-row.is-active .mb-stop-name {
+  font-size: clamp(20px, 3vh, 32px);
+  font-weight: 700;
+  color: var(--mb-ink);
+}
+
+.mb-stop-row.is-upcoming .mb-stop-name {
+  font-size: clamp(16px, 2.25vh, 24px);
+  font-weight: 600;
+  color: var(--mb-ink);
+}
+
+.mb-stop-row.is-terminal .mb-stop-name {
+  font-size: clamp(17px, 2.4vh, 26px);
+  font-weight: 700;
+  color: var(--mb-ink);
+}
+
+.mb-stop-row.is-active.is-terminal .mb-stop-name {
+  font-size: clamp(21px, 3.1vh, 33px);
+}
+
+.mb-stop-inline-meta {
+  flex: 0 0 auto;
+  font-family: var(--mb-font-sans);
+  font-size: clamp(12px, 1.55vh, 15px);
+  font-weight: 500;
+  color: var(--mb-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.6s var(--mb-ease);
+}
+
+.mb-stop-row.is-active .mb-stop-inline-meta {
+  color: var(--mb-accent);
+  font-weight: 600;
+}
+
+.mb-stop-row.is-terminal .mb-stop-inline-meta {
+  color: var(--mb-terminal);
+  font-weight: 600;
+}
+
+.mb-stop-dist {
+  font-family: var(--mb-font-mono);
+  font-size: clamp(12px, 1.6vh, 15px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-stop-active-stack {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mb-stop-subline {
+  font-family: var(--mb-font-sans);
+  font-size: clamp(12px, 1.55vh, 15px);
+  font-weight: 500;
+  color: var(--mb-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mb-stop-subline strong {
+  color: var(--mb-accent);
+  font-weight: 600;
+}
+
+.mb-stop-row.is-active.is-terminal .mb-stop-subline strong {
+  color: var(--mb-terminal);
+}
+
+/* ============================================================================
+   Floating Landmark Announcement Toast (inside rounded cinema frame, no side bar)
+   ============================================================================ */
+.mb-landmark-banner {
+  position: absolute;
+  left: clamp(14px, 1.6vw, 24px);
+  right: clamp(14px, 1.6vw, 24px);
+  bottom: clamp(14px, 1.8vh, 24px);
+  padding: clamp(16px, 2.2vh, 24px) clamp(20px, 2.2vw, 30px);
+  border-radius: 16px;
+  border: 1px solid var(--mb-border);
+  background: var(--mb-overlay-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--mb-shadow);
+  z-index: 40;
+  animation: mb-toast-enter 480ms var(--mb-ease) both;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-landmark-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.mb-landmark-en {
+  font-family: var(--mb-font-sans);
+  font-size: clamp(24px, 3.6vh, 42px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--mb-ink);
+}
+
+.mb-landmark-state {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--mb-accent-soft);
+  color: var(--mb-accent);
+  font-family: var(--mb-font-sans);
+  font-size: clamp(12px, 1.5vh, 15px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mb-landmark-banner.is-reached .mb-landmark-state {
+  background: var(--mb-terminal-soft);
+  color: var(--mb-terminal);
+}
+
+.mb-landmark-hi {
+  font-family: var(--mb-font-hi);
+  font-size: clamp(17px, 2.4vh, 28px);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mb-ink);
+}
+
+.mb-landmark-ghw {
+  font-family: var(--mb-font-hi);
+  font-size: clamp(14px, 1.95vh, 22px);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--mb-muted);
+}
+
+@keyframes mb-toast-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* ============================================================================
+   Bottom Ticker Capsule (14px radius, immediate full-width text + soft fade mask)
+   ============================================================================ */
+.mb-ticker-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 clamp(10px, 1vw, 14px);
+  border-radius: var(--mb-radius-ticker);
+  border: 1px solid var(--mb-border);
+  background: var(--mb-surface);
+  box-shadow: var(--mb-shadow-soft);
+  overflow: hidden;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-ticker-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border-radius: var(--mb-radius-pill);
+  background: var(--mb-ticker-pill-bg);
+  color: var(--mb-ticker-pill-ink);
+  font-family: var(--mb-font-sans);
+  font-size: clamp(12px, 1.5vh, 14px);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: var(--mb-theme-transition);
+}
+
+.mb-ticker-pill.is-quiet {
+  color: var(--mb-muted);
+}
+
+.mb-ticker-viewport {
+  flex: 1 1 auto;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+.mb-ticker-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.mb-ticker-item {
+  font-family: var(--mb-font-sans);
+  font-size: clamp(14px, 1.95vh, 18px);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--mb-ink);
+  padding-right: 56px;
+  padding-left: 16px;
+  white-space: nowrap;
+  transition: color 0.6s var(--mb-ease);
+}
+
+.mb-quiet-summary {
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mb-font-sans);
+  font-size: clamp(13px, 1.75vh, 16px);
+  font-weight: 500;
+  color: var(--mb-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================================================
+   Setup / Pairing / Loading / ErrorBoundary Recovery Screens (Rounded Bento)
+   ============================================================================ */
+.mb-setup-screen,
+.mb-recovery-screen {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--mb-pad);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mb-bg);
+  color: var(--mb-ink);
+  transition: var(--mb-theme-transition);
+}
+
+.mb-setup-card,
+.mb-recovery-card {
+  width: 100%;
+  max-width: 640px;
+  background: var(--mb-surface);
+  border: 1px solid var(--mb-border);
+  border-radius: var(--mb-radius-lg);
+  box-shadow: var(--mb-shadow);
+  padding: clamp(28px, 4.2vh, 44px) clamp(26px, 3.4vw, 44px);
+  transition: var(--mb-theme-transition);
+}
+
+.mb-setup-brand,
+.mb-recovery-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mb-font-sans);
+  font-size: clamp(17px, 2.2vh, 20px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--mb-ink);
+  margin-bottom: 18px;
+}
+
+.mb-brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mb-accent);
+  flex-shrink: 0;
+}
+
+.mb-setup-title,
+.mb-recovery-title {
+  margin: 0 0 8px 0;
+  font-family: var(--mb-font-sans);
+  font-size: clamp(26px, 3.8vh, 36px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--mb-ink);
+}
+
+.mb-setup-hint,
+.mb-recovery-subtitle {
+  margin: 0;
+  font-size: clamp(14px, 1.75vh, 16px);
+  color: var(--mb-muted);
+  line-height: 1.55;
+}
+
+.mb-setup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.mb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mb-field.is-full {
+  grid-column: 1 / -1;
+}
+
+.mb-field-label {
+  font-family: var(--mb-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mb-muted);
+}
+
+.mb-input {
+  width: 100%;
+  padding: 13px 15px;
+  font-family: var(--mb-font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--mb-ink);
+  background: var(--mb-bg);
+  border: 1px solid var(--mb-border);
+  border-radius: 12px;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 220ms var(--mb-ease), background-color 0.6s var(--mb-ease), color 0.6s var(--mb-ease);
+}
+
+.mb-input:focus {
+  border-color: var(--mb-ink);
+}
+
+.mb-input::placeholder {
+  color: var(--mb-placeholder);
+}
+
+.mb-setup-actions {
+  margin-top: 26px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mb-btn {
+  padding: 13px 24px;
+  font-family: var(--mb-font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  border-radius: 12px;
+  border: 1px solid var(--mb-border);
+  background: var(--mb-surface-soft);
+  color: var(--mb-ink);
+  cursor: pointer;
+  transition: opacity 200ms var(--mb-ease), transform 200ms var(--mb-ease), background-color 0.6s var(--mb-ease);
+}
+
+.mb-btn-primary {
+  background: var(--mb-plate-bg);
+  color: var(--mb-plate-ink);
+  border-color: transparent;
+}
+
+.mb-btn:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.mb-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mb-error-text {
+  color: var(--mb-alert);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.mb-recovery-count {
+  color: var(--mb-accent);
+  font-family: var(--mb-font-mono);
+  font-weight: 600;
+}
+
+.mb-recovery-bar {
+  margin-top: 22px;
+  width: 100%;
+  height: 5px;
+  background: var(--mb-surface-soft);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mb-recovery-bar-fill {
+  height: 100%;
+  background: var(--mb-accent);
+  border-radius: 999px;
+  transition: width 300ms linear;
+}
+
+/* ============================================================================
+   Responsive Adjustments
+   ============================================================================ */
+@media (max-width: 1100px) {
+  .mb-stage {
+    grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .mb-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 46fr) minmax(0, 54fr);
+  }
+  .mb-header {
+    flex-wrap: wrap;
+  }
+  .mb-setup-grid {
+    grid-template-columns: 1fr;
+  }
+}
