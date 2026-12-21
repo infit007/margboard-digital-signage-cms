@@ -3,10 +3,7 @@ import { BACKEND_URL } from '../config/backend-simple.js';
 import { getSharedSocket } from '../services/socket.js';
 import { tvDisplayAPI } from '../services/api.js';
 
-const isDev =
-  typeof process === 'undefined' ||
-  !process.env ||
-  process.env.NODE_ENV !== 'production';
+const isDev = process.env.NODE_ENV !== 'production';
 
 if (isDev && typeof window !== 'undefined') {
   window.BACKEND_URL = BACKEND_URL;

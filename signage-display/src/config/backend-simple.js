@@ -2,10 +2,9 @@
 // Reads build-time process.env.CMS_BASE_URL injected by Webpack DefinePlugin.
 
 const resolveBackendUrl = () => {
-  const envUrl =
-    typeof process !== 'undefined' && process.env && process.env.CMS_BASE_URL
-      ? String(process.env.CMS_BASE_URL).trim().replace(/\/+$/, '')
-      : '';
+  const envUrl = String(process.env.CMS_BASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
 
   if (envUrl) return envUrl;
 
